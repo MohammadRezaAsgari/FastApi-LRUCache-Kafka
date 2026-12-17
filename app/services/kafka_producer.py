@@ -1,9 +1,12 @@
 import json
+import logging
 from datetime import UTC, datetime
 
 from aiokafka import AIOKafkaProducer
 
 from app.config import settings
+
+logger = logging.getLogger(__name__)
 
 
 class KafkaLogProducer:
@@ -16,11 +19,17 @@ class KafkaLogProducer:
     async def start(self) -> None:
         if not self._enabled:
             return
-        self._producer = AIOKafkaProducer(
+
+        producer = AIOKafkaProducer(
             bootstrap_servers=settings.kafka_bootstrap_servers.split(","),
             value_serializer=lambda value: json.dumps(value).encode("utf-8"),
         )
-        await self._producer.start()
+        try:
+            await producer.start()
+        except Exception:
+            logger.exception("Kafka producer failed to start; logging is disabled")
+            return
+        self._producer = producer
 
     async def stop(self) -> None:
         if self._producer is not None:
@@ -37,6 +46,7 @@ class KafkaLogProducer:
     ) -> None:
         if self._producer is None:
             return
+
         message = {
             "timestamp": datetime.now(UTC).isoformat(),
             "city": city,
@@ -44,4 +54,10 @@ class KafkaLogProducer:
             "cache_hit": cache_hit,
             "cache_hit_rate_percent": round(hit_rate_percent, 2),
         }
-        await self._producer.send_and_wait(settings.kafka_topic, message)
+        try:
+            await self._producer.send_and_wait(settings.kafka_topic, message)
+        except Exception:
+            logger.exception("Failed to publish request log")
+
+
+kafka_producer = KafkaLogProducer()

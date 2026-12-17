@@ -3,12 +3,10 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api.routes import health
+from app.api.routes import cities, health
 from app.config import settings
 from app.db.session import close_db, init_db
-from app.services.kafka_producer import KafkaLogProducer
-
-kafka_producer = KafkaLogProducer()
+from app.services.kafka_producer import kafka_producer
 
 
 @asynccontextmanager
@@ -29,3 +27,4 @@ app = FastAPI(
 )
 
 app.include_router(health.router, prefix=settings.api_v1_prefix)
+app.include_router(cities.router, prefix=settings.api_v1_prefix)

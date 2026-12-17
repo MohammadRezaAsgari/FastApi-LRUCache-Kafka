@@ -4,10 +4,10 @@ from pydantic import BaseModel, ConfigDict, Field
 class CityIn(BaseModel):
     """Request body for upserting a city."""
 
-    model_config = ConfigDict(str_strip_whitespace=True)
+    model_config = ConfigDict(str_strip_whitespace=True, populate_by_name=True)
 
-    city: str = Field(min_length=1, max_length=255)
-    country_code: str = Field(min_length=1, max_length=8)
+    city: str = Field(min_length=1, max_length=255, alias="City")
+    country_code: str = Field(min_length=1, max_length=8, alias="CountryCode")
 
 
 class CityOut(BaseModel):

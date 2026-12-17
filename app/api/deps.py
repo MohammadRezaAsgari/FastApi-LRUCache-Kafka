@@ -1,20 +1,14 @@
 from collections.abc import AsyncGenerator
 
 from redis import asyncio as aioredis
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
-from app.db.session import AsyncSessionLocal
+from app.db.session import get_db
 from app.services.cache import CacheService
+from app.services.kafka_producer import KafkaLogProducer, kafka_producer
+from app.services.request_stats import RequestStats, request_stats
 
-
-async def get_db() -> AsyncGenerator[AsyncSession, None]:
-    async with AsyncSessionLocal() as session:
-        try:
-            yield session
-        except Exception:
-            await session.rollback()
-            raise
+__all__ = ["get_cache", "get_db", "get_kafka", "get_stats"]
 
 
 async def get_cache() -> AsyncGenerator[CacheService, None]:
@@ -23,3 +17,11 @@ async def get_cache() -> AsyncGenerator[CacheService, None]:
         yield CacheService(redis)
     finally:
         await redis.aclose()
+
+
+def get_kafka() -> KafkaLogProducer:
+    return kafka_producer
+
+
+def get_stats() -> RequestStats:
+    return request_stats
