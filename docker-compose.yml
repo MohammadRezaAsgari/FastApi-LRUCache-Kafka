@@ -90,6 +90,18 @@ services:
       postgres:
         condition: service_healthy
 
+  redisinsight:
+    image: docker.arvancloud.ir/redis/redisinsight:latest
+    container_name: redisinsight
+    restart: unless-stopped
+    ports:
+      - "5540:5540"
+    volumes:
+      - redisinsight_data:/data
+    depends_on:
+      - redis
+
 volumes:
   postgres_data:
   redis_data:
+  redisinsight_data:
